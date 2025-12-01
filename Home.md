@@ -14,7 +14,7 @@ Autrement dit :
 Cette question s’inscrit dans une problématique actuelle en oncologie :
 réduire l’hétérogénéité clinique du PDAC et mieux stratifier les patients grâce à l’intégration multi-omique.
 
-# Le pipeline Globale. 
+# Les données d'analyse
 
 Pour ce projet nous allons utilisé les données suivantes
 
@@ -24,3 +24,65 @@ Pour ce projet nous allons utilisé les données suivantes
 | **TCGA (clinique)**        | survie, statut vital, âge, stade... | patient              | Définir high/low, modéliser la survie                      |
 | **GEO (single-cell)**      | données cellule par cellule         | cellule unique       | Identifier signatures de type cellulaire, interpréter TCGA |
 
+
+# Méthodes d'analyse 
+
+Nous allons effectuer deux analyses.
+
+## Étape A : Branche prognotic Bulk TCGA + clinique → DESeq2 
+
+Premierement nous cherchons à répondre à la question :“Quels gènes / programmes sont associés à un meilleur ou un mauvais pronostic ?”
+Pour répondre à cette question nous souhaitons obtenir :
+* une table de gènes différentiellement exprimés
+* des volcano plots
+* un classement de gènes associés au mauvais pronostic
+
+Pour cela, nous allons :
+* utiliser les données TCGA-PAAD counts + clinique
+* construire os_time, os_event, risk_group (low / high survie)
+* créer un objet DESeq2 (dds)
+* et executer DESeq2 pour comparer : high-risk vs low-risk
+
+## Étape B – Single-cell GEO (GSE212966) → signatures de types cellulaires
+Deuxièment nous chercherons à répondre à la question Quels "gènes caractérisent chaque type cellulaire dans le PDAC ?"
+Pour ce faire, nous utiliserons les données  GEO (GSE212966).
+* Nous analysertons GSE212966 avec Seurat :QC, normalisation, PCA, UMAP et clustering
+* Puis nous identifierons les clusters ( cluster 0 = T cells, cluster 1 = CAF, cluster 2 = tumor cells par exemple)
+* Nous utiliserons FindAllMarkers() pour chaque cluster afin d'obtenir des listes de gènes “marqueurs” par type cellulaire.
+
+| cluster | cell_type     | marker_genes                           |
+|---------|---------------|-----------------------------------------|
+| 0       | Tcell_CD8     | CD8A, CD8B, GZMB, PRF1, LST1…           |
+| 1       | CAF           | COL1A1, ACTA2, TAGLN, COL3A1…           |
+| 2       | Tumor_cells   | EPCAM, KRT8, KRT18, MSLN…               |
+
+
+
+1. Téléchargement et préparation des données
+    a. Téléchargement
+    b. Préparation
+2. **Analyse différentielle** sur les données bulk et cliniques.
+3. 
+
+
+**L'analyse différentielle** Cette étape permet de répondre à la question : Quels gènes sont plus exprimés dans le groupe A (ex : high-risk) que dans le groupe B (ex : low-risk) ?.
+
+Pour cette étape nous utilisons le package DESeq2. DESeq2 va : 
+
+* Normaliser : Les tumeurs n’ont pas toutes été séquencées avec la même profondeur. Cela introduit des biais si on compare les patients à partir de 
+données brutes. DESes2 calcules des size factor pour rendre les échantillons comparables. 
+
+* Modéliser la variance  :Les gènes très faiblement exprimés ont un bruit énorme. Les gènes très exprimés ont une variance différente.DESeq2 modélise ce comportement avec un modèle de comptage basé sur la loi négative binomiale.
+
+* Tester les différences d'expression. Pour chaque gène : Groupe A vs Groupe B → log2FC + p-value
+Exemple : 
+
+| Gène   | mean_A | mean_B | log2FC | pvalue |
+|--------|--------|--------|--------|--------|
+| TP53   | 150    | 80     | +0.9   | 0.001  |
+| COL1A1 | 600    | 200    | +1.6   | 10⁻⁶   |
+| CD8A   | 20     | 45     | -1.1   | 0.005  |
+
+ici COL1A1 fortement augmenté dans high-risk, CD8A diminué dans high-risk (moins de T cells)
+* Corretion pour tests multiples : On teste ~20 000 gènes → risque de faux positifs.
+DESeq2 fournit un p-adj (FDR) pour éviter d’annoncer des résultats faux.
