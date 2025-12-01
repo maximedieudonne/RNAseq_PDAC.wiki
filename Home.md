@@ -25,11 +25,12 @@ Pour ce projet nous allons utilisé les données suivantes
 | **GEO (single-cell)**      | données cellule par cellule         | cellule unique       | Identifier signatures de type cellulaire, interpréter TCGA |
 
 
-# Méthodes d'analyse 
+# Méthodes
 
 Nous allons effectuer deux analyses.
 
-## Étape A : Branche prognotic Bulk TCGA + clinique → DESeq2 
+## Pipeline 
+### Étape A : Branche prognotic Bulk TCGA + clinique → DESeq2 
 
 Premierement nous cherchons à répondre à la question :“Quels gènes / programmes sont associés à un meilleur ou un mauvais pronostic ?”
 Pour répondre à cette question nous souhaitons obtenir :
@@ -43,7 +44,7 @@ Pour cela, nous allons :
 * créer un objet DESeq2 (dds)
 * et executer DESeq2 pour comparer : high-risk vs low-risk
 
-## Étape B – Single-cell GEO (GSE212966) → signatures de types cellulaires
+### Étape B – Single-cell GEO (GSE212966) → signatures de types cellulaires
 Deuxièment nous chercherons à répondre à la question Quels "gènes caractérisent chaque type cellulaire dans le PDAC ?"
 Pour ce faire, nous utiliserons les données  GEO (GSE212966).
 * Nous analysertons GSE212966 avec Seurat :QC, normalisation, PCA, UMAP et clustering
@@ -57,15 +58,17 @@ Pour ce faire, nous utiliserons les données  GEO (GSE212966).
 | 2       | Tumor_cells   | EPCAM, KRT8, KRT18, MSLN…               |
 
 
+### Étape C – On combine les deux analyse
 
-1. Téléchargement et préparation des données
-    a. Téléchargement
-    b. Préparation
-2. **Analyse différentielle** sur les données bulk et cliniques.
-3. 
+À partir des marqueurs single-cell, on définit des signatures géniques par type cellulaire (cell-type signatures).
+Puis on applique ces signatures sur TCGA (bulk) pour estimer, chez chaque patient, un score CAF, score T cell, score Tumor, etc.
+Pour cela on utilse GSVA.
 
+## Méthodes d'analyses
 
-**L'analyse différentielle** Cette étape permet de répondre à la question : Quels gènes sont plus exprimés dans le groupe A (ex : high-risk) que dans le groupe B (ex : low-risk) ?.
+### L'analyse différentielle (avec DESeq2)
+
+Cette étape permet de répondre à la question : Quels gènes sont plus exprimés dans le groupe A (ex : high-risk) que dans le groupe B (ex : low-risk) ?.
 
 Pour cette étape nous utilisons le package DESeq2. DESeq2 va : 
 
@@ -86,3 +89,37 @@ Exemple :
 ici COL1A1 fortement augmenté dans high-risk, CD8A diminué dans high-risk (moins de T cells)
 * Corretion pour tests multiples : On teste ~20 000 gènes → risque de faux positifs.
 DESeq2 fournit un p-adj (FDR) pour éviter d’annoncer des résultats faux.
+
+### La déconvolution (avec GSVA)
+
+Pour comprendre la “Déconvolution”, on peut voir TCGA bulk comme un smoothie de plein de types cellulaires mélangés.
+La déconvolution, c’est essayer de dire : “Dans ce smoothie (bulk), il y a environ X% de T cells, Y% de CAF, Z% de cellules tumorales.”
+Les outils typiques telles que CIBERSORTx (web), MuSiC (R package), EPIC, quanTIseq estiment de vraies proportions (ex : 20% T cells, 40% CAF…) à l'aide d'une matrice de référence (souvent single-cell). Ces outils ont performants mais demande de plus de mise en place.
+Dans le cadre de cette étude démonstrative, nous ne cherchons pas forcément des pourcentages précis, mais des scores d’activité de signatures.
+C'est pourquoi on utilse GSVA.
+A l'aide de la matrice bulk (TCGA) et un ensemble de signatures (listes de gènes : CAF, Tcell, EMT…) GSVA renvoie :
+
+| sample  | CAF_score | Tcell_score | Tumor_score |
+|---------|-----------|-------------|-------------|
+| TCGA-01 | 0.85      | 0.10        | 0.70        |
+| TCGA-02 | 0.20      | 0.65        | 0.75        |
+
+Ce que disent ces scores (exemple) :
+
+* 0.85 CAF_score → profil très stromal
+* 0.65 Tcell_score → fort signal immunitaire T
+* 0.10 Tcell_score → peu de T cells
+
+Ce n’est pas “20% de CAF”, mais c’est un indice d’enrichissement, ce qui est souvent suffisant pour corréler aux résultats DESeq2, faire des analyses de survie et faire du machine learning
+
+*1. Téléchargement et préparation des données
+    * a. Téléchargement
+    * b. Préparation
+*2. **Analyse différentielle** sur les données bulk et cliniques.
+*3. 
+
+
+
+
+
+
