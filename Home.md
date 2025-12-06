@@ -1,17 +1,3 @@
-# Contexte scientifique
-
-Dans le cancer du pancréas (PDAC), même après une chirurgie réussie, le risque de récidive et la survie globale varient énormément d’un patient à l’autre. A travers cette étude nous cherchons à mettre en évidence comment l'intégration multi-omique de données permet de prédire le risque de récidive ou de rechute. Nos données multi-omiques sont les suivantes :  (a) des données tranciptomiques (bulk RNA-seq) couplé à (b) des donnée clinique , et (c) des données single cell.
-
-Les données transcriptomiques (bulk RNA-seq) capturent à la fois l’activité biologique de la tumeur et la composition de son microenvironnement, mais leur interprétation reste complexe car elles reflètent un mélange de multiples types cellulaires (cellules tumorales, stromales, immunitaires…).
-C'est pourquoi nous cherchons à les enrichir avec des données single cell afin de répondre à La question centrale de ce projet :
-
-**Peut-on utiliser le transcriptome tumoral enrichi par des signatures dérivées du single-cell pour prédire le pronostic des patients PDAC et mieux comprendre les mécanismes biologiques associés aux tumeurs à haut risque ?**
-
-Autrement dit :
-* Quels programmes géniques distinguent les patients à mauvais versus bon pronostic ?
-* Quels types cellulaires (CAF, lymphocytes T, macrophages…) influencent le plus la survie ?
-* Peut-on combiner ces informations pour construire un score transcriptomique robuste capable d’expliquer ou prédire le risque clinique ?
-
 
 # Les données d'analyse
 
