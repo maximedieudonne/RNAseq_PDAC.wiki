@@ -1,8 +1,9 @@
 # Contexte scientifique
 
-Dans le cancer du pancréas (PDAC), même après une chirurgie réussie, le risque de récidive et la survie globale varient énormément d’un patient à l’autre. Or, les données transcriptomiques (bulk RNA-seq) capturent à la fois l’activité biologique de la tumeur et la composition de son microenvironnement, mais leur interprétation reste complexe car elles reflètent un mélange de multiples types cellulaires (cellules tumorales, stromales, immunitaires…).
+Dans le cancer du pancréas (PDAC), même après une chirurgie réussie, le risque de récidive et la survie globale varient énormément d’un patient à l’autre. A travers cette étude nous cherchons à mettre en évidence comment l'intégration multi-omique de données permet de prédire le risque de récidive ou de rechute. Nos données multi-omiques sont les suivantes :  (a) des données tranciptomiques (bulk RNA-seq) couplé à (b) des donnée clinique , et (c) des données single cell.
 
-La question scientifique/clinique centrale de ce projet est donc :
+Les données transcriptomiques (bulk RNA-seq) capturent à la fois l’activité biologique de la tumeur et la composition de son microenvironnement, mais leur interprétation reste complexe car elles reflètent un mélange de multiples types cellulaires (cellules tumorales, stromales, immunitaires…).
+C'est pourquoi nous cherchons à les enrichir avec des données single cell afin de répondre à La question centrale de ce projet :
 
 **Peut-on utiliser le transcriptome tumoral enrichi par des signatures dérivées du single-cell pour prédire le pronostic des patients PDAC et mieux comprendre les mécanismes biologiques associés aux tumeurs à haut risque ?**
 
@@ -11,8 +12,6 @@ Autrement dit :
 * Quels types cellulaires (CAF, lymphocytes T, macrophages…) influencent le plus la survie ?
 * Peut-on combiner ces informations pour construire un score transcriptomique robuste capable d’expliquer ou prédire le risque clinique ?
 
-Cette question s’inscrit dans une problématique actuelle en oncologie :
-réduire l’hétérogénéité clinique du PDAC et mieux stratifier les patients grâce à l’intégration multi-omique.
 
 # Les données d'analyse
 
@@ -27,10 +26,11 @@ Pour ce projet nous allons utilisé les données suivantes
 
 # Méthodes
 
-Nous allons effectuer deux analyses.
-
 ## Pipeline 
-### Étape A : Branche prognotic Bulk TCGA + clinique → DESeq2 
+Le pipeline se compose de trois étapes principales : (1) Une analyse différentielle à partir des données Bulk et clinique. 
+
+
+### 1. Analyse différentielle sur les données Bulk TCGA et clinique.
 
 Premierement nous cherchons à répondre à la question :“Quels gènes / programmes sont associés à un meilleur ou un mauvais pronostic ?”
 Pour répondre à cette question nous souhaitons obtenir :
@@ -44,10 +44,10 @@ Pour cela, nous allons :
 * créer un objet DESeq2 (dds)
 * et executer DESeq2 pour comparer : high-risk vs low-risk
 
-### Étape B – Single-cell GEO (GSE212966) → signatures de types cellulaires
+### 2. Estimation de signature par type cellulaire à partir de données Single-cell GEO (GSE212966)
 Deuxièment nous chercherons à répondre à la question Quels "gènes caractérisent chaque type cellulaire dans le PDAC ?"
 Pour ce faire, nous utiliserons les données  GEO (GSE212966).
-* Nous analysertons GSE212966 avec Seurat :QC, normalisation, PCA, UMAP et clustering
+* Nous analyserons GSE212966 avec Seurat :QC, normalisation, PCA, UMAP et clustering
 * Puis nous identifierons les clusters ( cluster 0 = T cells, cluster 1 = CAF, cluster 2 = tumor cells par exemple)
 * Nous utiliserons FindAllMarkers() pour chaque cluster afin d'obtenir des listes de gènes “marqueurs” par type cellulaire.
 
@@ -58,11 +58,12 @@ Pour ce faire, nous utiliserons les données  GEO (GSE212966).
 | 2       | Tumor_cells   | EPCAM, KRT8, KRT18, MSLN…               |
 
 
-### Étape C – On combine les deux analyse
+### 3. Déconvolution des données bulk à partir des signature génique par type cellulaire. 
 
 À partir des marqueurs single-cell, on définit des signatures géniques par type cellulaire (cell-type signatures).
 Puis on applique ces signatures sur TCGA (bulk) pour estimer, chez chaque patient, un score CAF, score T cell, score Tumor, etc.
 Pour cela on utilse GSVA.
+
 
 ## Méthodes d'analyses
 
@@ -111,12 +112,6 @@ Ce que disent ces scores (exemple) :
 * 0.10 Tcell_score → peu de T cells
 
 Ce n’est pas “20% de CAF”, mais c’est un indice d’enrichissement, ce qui est souvent suffisant pour corréler aux résultats DESeq2, faire des analyses de survie et faire du machine learning
-
-*1. Téléchargement et préparation des données
-    * a. Téléchargement
-    * b. Préparation
-*2. **Analyse différentielle** sur les données bulk et cliniques.
-*3. 
 
 
 
